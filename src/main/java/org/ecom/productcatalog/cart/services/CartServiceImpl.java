@@ -11,6 +11,8 @@ import org.ecom.productcatalog.product.entities.Product;
 import org.ecom.productcatalog.product.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+
 
 import java.util.List;
 
@@ -37,24 +39,33 @@ public class CartServiceImpl implements CartService {
 
     @Override
     public Cart addToCart(String userEmail, CartItem item) {
+
         Cart cart = getCartForUser(userEmail);
 
-        // If same product exists, increase quantity
         CartItem existing = cart.getItems().stream()
                 .filter(ci -> ci.getProductId().equals(item.getProductId()))
-                .findFirst().orElse(null);
+                .findFirst()
+                .orElse(null);
 
         if (existing != null) {
             existing.setQuantity(existing.getQuantity() + (item.getQuantity() == null ? 1 : item.getQuantity()));
             cartItemRepository.save(existing);
-        } else {
-            // fetch product snapshot for name, price, image
+        }
+        else {
             Product p = productRepository.findById(item.getProductId())
                     .orElseThrow(() -> new RuntimeException("Product not found"));
-            item.setPrice(p.getPrice());
+
+            // ensure price is BigDecimal
+            if (p.getPrice() instanceof BigDecimal) {
+                item.setPrice((BigDecimal) p.getPrice());
+            } else {
+                item.setPrice(BigDecimal.valueOf(Double.parseDouble(p.getPrice().toString())));
+            }
+
             item.setProductName(p.getName());
             item.setProductImageUrl(p.getImageUrl());
             item.setQuantity(item.getQuantity() == null ? 1 : item.getQuantity());
+
             cart.addItem(item);
             cartItemRepository.save(item);
         }

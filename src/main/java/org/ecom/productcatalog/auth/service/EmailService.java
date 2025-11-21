@@ -11,12 +11,12 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    public void sendVerificationEmail(String toEmail, String code) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(toEmail);
-        message.setSubject("Your Verification Code");
-        message.setText("Your verification code is: " + code);
+    public void sendVerificationEmail(String to, String code) {
+        SimpleMailMessage msg = new SimpleMailMessage();
+        msg.setTo(to);
+        msg.setSubject("Your Verification Code");
+        msg.setText("Your verification code is: " + code);
 
-        mailSender.send(message);
+        mailSender.send(msg);
     }
 }

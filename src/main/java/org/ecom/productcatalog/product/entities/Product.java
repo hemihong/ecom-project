@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.math.BigDecimal;
+
 
 @Entity
 @Getter @Setter
@@ -20,7 +22,8 @@ public class Product {
     @Column(length = 2000)
     private String description;
 
-    private Double price;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal price;
 
     private Integer stock;
 

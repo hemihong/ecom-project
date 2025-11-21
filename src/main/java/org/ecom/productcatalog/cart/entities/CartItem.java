@@ -5,29 +5,28 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "cart_items")
-@Getter
-@Setter
-@NoArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class CartItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // keep product relation simple to avoid heavy mapping: reference by product id
     private Long productId;
-
     private String productName;
 
-    private String productImageUrl;
-
-    private Double price;
+    @Column(precision = 12, scale = 2)
+    private BigDecimal price;
 
     private Integer quantity;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    private String productImageUrl;
+
+    @ManyToOne
     @JoinColumn(name = "cart_id")
     private Cart cart;
 }

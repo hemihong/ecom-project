@@ -2,9 +2,10 @@ package org.ecom.productcatalog.order.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.ecom.productcatalog.product.entities.Product;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "order_items")
@@ -18,12 +19,17 @@ public class OrderItem {
     private Long id;
 
     private Long productId;
-    private String productName;
-    private String productImageUrl;
-    private Double price;
-    private Integer quantity;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    private String productName;
+
+    private String productImageUrl;
+
+    @Column(precision = 15, scale = 2)
+    private BigDecimal price;  // FIXED
+
+    private int quantity;
+
+    @ManyToOne
     @JoinColumn(name = "order_id")
     private Order order;
 

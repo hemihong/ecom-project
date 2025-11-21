@@ -1,9 +1,7 @@
 package org.ecom.productcatalog.controller;
 
 import lombok.RequiredArgsConstructor;
-import org.ecom.productcatalog.auth.dto.LoginRequest;
-import org.ecom.productcatalog.auth.dto.LoginResponse;
-import org.ecom.productcatalog.auth.dto.RegisterRequest;
+import org.ecom.productcatalog.auth.dto.*;
 import org.ecom.productcatalog.auth.entities.User;
 import org.ecom.productcatalog.auth.repository.UserRepository;
 import org.ecom.productcatalog.auth.service.AuthService;
@@ -34,21 +32,18 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
 
-        // USE SERVICE — this ensures VERIFIED CHECK WORKS
+        // AuthService already performs authentication
         LoginResponse response = authService.login(request);
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        // Fetch user safely (do NOT throw exceptions here)
+        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
 
-        return ResponseEntity.ok(Map.of(
-                "token", response.getToken(),
-                "user", user
-        ));
-    }
-
-    @GetMapping("/me")
-    public ResponseEntity<?> currentUser(@RequestParam String email) {
-        return ResponseEntity.ok(Map.of("email", email));
+        return ResponseEntity.ok(
+                Map.of(
+                        "token", response.getToken(),
+                        "user", user
+                )
+        );
     }
 
     @GetMapping("/verify")
@@ -67,5 +62,21 @@ public class AuthController {
         userRepository.save(user);
 
         return ResponseEntity.ok(Map.of("message", "Email verified successfully"));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        String message = authService.sendResetPasswordCode(request.getEmail());
+        return ResponseEntity.ok(Map.of("message", message));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
+        String message = authService.resetPassword(
+                request.getEmail(),
+                request.getCode(),
+                request.getNewPassword()
+        );
+        return ResponseEntity.ok(Map.of("message", message));
     }
 }

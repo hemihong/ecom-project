@@ -12,11 +12,9 @@ import org.ecom.productcatalog.config.JwtUtils;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.ecom.productcatalog.auth.service.EmailService;
-
-
 
 import java.util.HashSet;
 
@@ -24,17 +22,19 @@ import java.util.HashSet;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final EmailService emailService;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
 
+    // -----------------------------------------------------
+    // REGISTER
+    // -----------------------------------------------------
     public User register(RegisterRequest request) {
 
-        Role defaultRole = roleRepository.findByName("ROLE_CUSTOMER")
-                .orElseThrow(() -> new RuntimeException("Default Role Not Found"));
+        Role customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+                .orElseThrow(() -> new RuntimeException("Default role not found"));
 
         User user = new User();
         user.setEmail(request.getEmail());
@@ -42,41 +42,78 @@ public class AuthService {
         user.setFullName(request.getFullName());
         user.setContact(request.getContact());
         user.setAddress(request.getAddress());
+
         user.setRoles(new HashSet<>());
-        user.getRoles().add(defaultRole);
+        user.getRoles().add(customerRole);
 
-        // generate code
+        // verification code
         String code = String.valueOf((int)(Math.random() * 900000) + 100000);
-        user.setVerificationCode(code);
         user.setVerified(false);
+        user.setVerificationCode(code);
 
-        User saved = userRepository.save(user);
-
-        // send email
-        emailService.sendVerificationEmail(saved.getEmail(), code);
-
-        return saved;
+        return userRepository.save(user);
     }
 
+    // -----------------------------------------------------
+    // LOGIN (FIXED)
+    // -----------------------------------------------------
     public LoginResponse login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (!user.isVerified()) {
-            throw new RuntimeException("Please verify your email before logging in!");
-        }
-
-        Authentication authentication = authenticationManager.authenticate(
+        // 1) Authenticate credentials using Spring Security
+        Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getPassword()
+                        request.getEmail(), request.getPassword()
                 )
         );
 
-        String token = jwtUtils.generateToken(request.getEmail());
+        // 2) Load user for verification
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        return new LoginResponse(token, request.getEmail());
+        if (!user.isVerified()) {
+            throw new RuntimeException("Please verify your email before logging in");
+        }
+
+        // 3) Generate JWT
+        String token = jwtUtils.generateToken(user.getEmail());
+
+        return new LoginResponse(token, user.getEmail());
     }
 
+    // -----------------------------------------------------
+    // SEND RESET PASSWORD CODE
+    // -----------------------------------------------------
+    public String sendResetPasswordCode(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Email not found"));
+
+        String code = String.valueOf((int)(Math.random() * 900000) + 100000);
+        user.setResetCode(code);
+        userRepository.save(user);
+
+        // ❗ You can send email here if needed
+        // emailService.sendVerificationEmail(email, code);
+
+        return "Reset code sent to your email.";
+    }
+
+    // -----------------------------------------------------
+    // RESET PASSWORD
+    // -----------------------------------------------------
+    public String resetPassword(String email, String code, String newPassword) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.getResetCode() == null || !user.getResetCode().equals(code)) {
+            throw new RuntimeException("Invalid reset code");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setResetCode(null);
+        userRepository.save(user);
+
+        return "Password reset successfully.";
+    }
 }

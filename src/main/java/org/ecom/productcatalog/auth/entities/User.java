@@ -26,6 +26,7 @@ public class User {
     private String contact;
     private String address;
 
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",
@@ -38,4 +39,8 @@ public class User {
     private boolean verified = false;
 
     private String verificationCode;
+
+    @Column(name = "reset_code")
+    private String resetCode;
+
 }

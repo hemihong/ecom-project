@@ -22,7 +22,7 @@ public class JwtUtils {
                 .setSubject(email)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
-                .signWith(SignatureAlgorithm.HS512, jwtSecret)
+                .signWith(SignatureAlgorithm.HS512, jwtSecret.getBytes())
                 .compact();
     }
 
@@ -30,7 +30,7 @@ public class JwtUtils {
     public boolean validateJwtToken(String token) {
         try {
             Jwts.parser()
-                    .setSigningKey(jwtSecret)
+                    .setSigningKey(jwtSecret.getBytes())
                     .parseClaimsJws(token);
             return true;
         } catch (Exception e) {
@@ -41,7 +41,7 @@ public class JwtUtils {
     // Extract Email
     public String getUserNameFromJwtToken(String token) {
         return Jwts.parser()
-                .setSigningKey(jwtSecret)
+                .setSigningKey(jwtSecret.getBytes())
                 .parseClaimsJws(token)
                 .getBody()
                 .getSubject();
